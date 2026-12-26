@@ -556,19 +556,20 @@ function tileHTML(it){
     <div class="mini"><button data-act="inc" data-k="${it.k}" data-d="-${it.st}">−</button><span class="val">${fmtN(v)}</span><button data-act="inc" data-k="${it.k}" data-d="${it.st}">+</button></div></div>`;
 }
 
+let nextHistory={};
 function renderNext(){
   const el=$("t-next"); if(!el)return;
   if(curDay!==TODAY()){el.classList.add("hidden");return;}
   el.classList.remove("hidden");
   const h=new Date().getHours();
   const candidates=[
-    {label:"One Big Thing",done:state.priority_done,mins:5,desc:"Definisci il prossimo passo concreto della tua priorità."},
+    {label:"One Big Thing",done:state.priority_done,mins:5,desc:"Definisci il prossimo passo concreto della tua priorità (5 minuti per iniziare)."},
     {label:"Spagnolo",done:N(state.spanish_min)>=20,mins:Math.max(1,20-N(state.spanish_min)),desc:"Completa il tempo di pratica previsto."},
     {label:"Stretching",done:N(state.stretching_min)>=10,mins:Math.max(1,10-N(state.stretching_min)),desc:"Dedica qualche minuto alla mobilità."},
     {label:"Meditazione",done:N(state.meditation_min)>=10,mins:Math.max(1,10-N(state.meditation_min)),desc:"Completa la pratica quotidiana."}
   ];
   const pending=candidates.filter(c=>!c.done);
-  const chosen=h>=18?pending.slice().sort((a,b)=>a.mins-b.mins)[0]:pending[0];
+  const chosen=h>=18?pending.slice().sort((a,b)=>a.mins-b.mins)[0]:pending.slice().sort((a,b)=>(nextHistory[b.label]||0)-(nextHistory[a.label]||0))[0];
   el.innerHTML='<div class="ct"><h2>Prossima azione</h2><span class="pill">Dai tuoi check-in</span></div>'+
     (chosen?'<div class="next-action"><div><b>'+esc(chosen.label)+'</b><p>'+esc(chosen.desc)+'</p></div><span class="pill">'+chosen.mins+' min</span></div><button type="button" class="btn sec" id="next-check">Apri check-in</button>':'<div class="mut">Le quattro azioni monitorate sono complete. Puoi dedicarti alle altre priorità.</div>');
   const b=$("next-check");if(b)b.onclick=()=>{const f=document.querySelector('[data-focus-mode="check"]');if(f)f.click();$("t-day").scrollIntoView({block:"start"});};
@@ -601,6 +602,11 @@ async function renderHero(){
   let streak=0; for(let i=0;i<120;i++){ const d=localISO(addDays(today,-i)); if(byDay[d]) streak++; else if(i>0) break; }
   const train=wk.filter(r=>r.gym||r.tennis||r.other_sport).length, imp=wk.reduce((a,r)=>a+N(r.impulsive),0);
   const missing=KEY6.filter(([,f])=>!f(tr)).map(([l])=>l);
+  const hist=rows.filter(r=>r.day<TODAY()&&r.day>=localISO(addDays(today,-14)));
+  nextHistory={};
+  if(hist.length>=5) KEY6.forEach(([label,f])=>{nextHistory[label]=hist.filter(r=>!f(r)).length/hist.length;});
+  renderNext();
+
   $("t-hero").innerHTML = `<div class="hero">${ring(k6/6,96,10,`<div><div style="font-size:24px;font-weight:800">${k6}/6</div><div class="mut small">oggi</div></div>`)}
     <div class="stats">
       <div class="stat"><div class="v" style="color:${colOf(ws)}">${pctS(ws)}</div><div class="l">settimana</div></div>
