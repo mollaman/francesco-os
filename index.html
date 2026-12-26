@@ -199,7 +199,7 @@ input,textarea,select{min-height:46px}
 .next-action b{font-size:20px;letter-spacing:-.03em}
 .next-action p{margin:4px 0 8px;color:var(--mut);font-size:14px}
 #t-next .btn{margin-top:10px}
-.budget-box{margin:12px 0;padding:12px;background:var(--card2);border-radius:14px}.budget-box label{display:block;font-weight:600;margin-bottom:6px}.budget-box .mut{margin-top:6px}</style>
+.budget-box{margin:12px 0;padding:12px;background:var(--card2);border-radius:14px}.budget-box label{display:block;font-weight:600;margin-bottom:6px}.budget-box .mut{margin-top:6px}#dashboard-options{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}#dashboard-options summary{cursor:pointer;font-weight:600}#dashboard-toggles label{display:flex;align-items:center;gap:10px;min-height:44px}#dashboard-toggles input{width:20px;min-height:20px;accent-color:var(--acc)}#v-today .dash-off{display:none!important}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compare-grid .mtile{min-width:0}.chart{overflow:hidden}</style>
 </head>
 <body>
 
@@ -227,6 +227,7 @@ input,textarea,select{min-height:46px}
 <div id="connection-status" class="hidden" role="status">Connessione assente · verifica il salvataggio prima di uscire.</div>
 <div id="daily-focus" role="group" aria-label="Vista di oggi"><button type="button" aria-pressed="true" data-focus-mode="all">Tutto</button><button type="button" aria-pressed="false" data-focus-mode="plan">Piano</button><button type="button" aria-pressed="false" data-focus-mode="check">Check-in</button></div>
 <div id="quick-nav" role="group" aria-label="Vai alla sezione"><button type="button" data-jump="t-prio">Priorità<span>Il tuo piano</span></button><button type="button" data-jump="t-routine">Routine<span>Inizia ora</span></button><button type="button" data-jump="t-day">Check-in<span>Registra oggi</span></button></div>
+    <details id="dashboard-options"><summary>Personalizza dashboard</summary><div id="dashboard-toggles"></div></details>
     <div class="card" id="t-hero"></div>
     <div class="card" id="t-next"></div>
     <div class="card" id="t-prio"></div>
@@ -921,6 +922,21 @@ function areaScores(rows, goals){
   return out;
 }
 let insAll=false, okOpen=false;
+
+function weeklyEvidence(rows,today){
+ const end=TODAY(), split=localISO(addDays(today,-6)), start=localISO(addDays(today,-13));
+ const recent=rows.filter(r=>r.day>=split&&r.day<=end), previous=rows.filter(r=>r.day>=start&&r.day<split);
+ const avg=rs=>rs.length?rs.reduce((a,r)=>a+KEY6.filter(([,f])=>f(r)).length,0)/rs.length:null;
+ const a=avg(recent),b=avg(previous);
+ let h='<div class="card"><div class="ct"><h2>Ultimi 7 giorni vs precedenti</h2></div><div class="compare-grid">'+[[recent,a,"Ultimi 7"],[previous,b,"Precedenti 7"]].map(([rs,v,l])=>'<div class="mtile"><div class="l">'+l+'</div><div class="v">'+(v===null?"–":fmtN(v))+'<small>/6</small></div><div class="mut">'+rs.length+'/7 check-in</div></div>').join("")+'</div>';
+ h+='<p class="mut small">'+(recent.length>=4&&previous.length>=4?'Differenza media per giorno registrato: '+(a-b>0?"+":"")+fmtN(a-b):"Servono almeno 4 check-in per periodo per confrontare il progresso.")+'</p></div>';
+ const sample=rows.filter(r=>r.day>=localISO(addDays(today,-29))&&r.day<=end&&Number(r.energy)>=1&&Number(r.energy)<=5);
+ const habits=[["Sport",r=>r.gym||r.tennis||r.other_sport],["Meditazione",r=>N(r.meditation_min)>=10],["Sveglia 7:30",r=>r.wake_730],["Spagnolo",r=>N(r.spanish_min)>=20]];
+ const effects=habits.map(([label,f])=>{const yes=sample.filter(f),no=sample.filter(r=>!f(r));const mean=rs=>rs.reduce((a,r)=>a+Number(r.energy),0)/rs.length;return {label,yes:yes.length,no:no.length,delta:yes.length>=5&&no.length>=5?mean(yes)-mean(no):null};}).filter(x=>x.delta!==null).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+ h+='<div class="card"><div class="ct"><h2>Abitudini ed energia</h2><span class="mut small">30 giorni</span></div>'+ (effects.length?effects.map(x=>'<div class="li"><div class="tx"><b>'+esc(x.label)+'</b><small>'+x.yes+' giorni con · '+x.no+' senza</small></div><b>'+(x.delta>0?"+":"")+fmtN(x.delta)+'/5</b></div>').join(""):'<div class="mut">Dati insufficienti: almeno 5 giorni con e 5 senza ciascuna abitudine, con energia registrata.</div>')+'<p class="mut small">Differenza di energia media dichiarata. Associazione osservata, non prova di causalità.</p></div>';
+ return h;
+}
+
 async function loadTrend(){
   const today=new Date(), mon=mondayOf(today), from=addDays(mon,-49);
   try{
@@ -946,6 +962,7 @@ async function loadTrend(){
       <button class="btn sm ${rv.data?"sec":""}" data-act="review" style="margin-top:8px">${rv.data?"✓ Review fatta":"📝 Review settimanale"}</button></div></div>
       ${behind.length?`<div class="lbl">Da recuperare</div>${behind.map(trow).join("")}`:`<div class="nudge">🎉 Sei in linea su tutto.</div>`}
       ${ok.length?`<button class="link" data-act="okopen" style="margin-top:6px">${okOpen?"Nascondi":`In linea (${ok.length}) ▾`}</button>${okOpen?ok.map(trow).join(""):""}`:""}</div>`;
+    h += weeklyEvidence(rows,today);
     const sc=areaScores(rows.filter(r=>r.day>=localISO(addDays(today,-34))),gs), vals=Object.values(sc).map(x=>x.s).filter(x=>x!=null);
     const tot=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
     h += `<div class="card"><div class="ct"><h2>Aderenza nelle settimane</h2></div><div class="chart" style="height:180px"><canvas id="c-weeks"></canvas></div></div>
@@ -1259,6 +1276,18 @@ function connection(){document.getElementById('connection-status').classList.tog
 window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();
 const nav=document.getElementById('nav');function current(){nav.querySelectorAll('button').forEach(b=>{if(b.classList.contains('act'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
 new MutationObserver(current).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});current();
+})();
+</script>
+
+<script>
+(function(){
+const fields=[["t-hero","Riepilogo"],["t-next","Prossima azione"],["t-prio","Priorità"],["t-code","Codice personale"],["t-routine","Routine"]];
+const key="fos-dashboard-v1";let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||"{}")||{};}catch(e){}
+const root=document.getElementById("dashboard-toggles");
+function apply(){fields.forEach(([id])=>document.getElementById(id).classList.toggle("dash-off",prefs[id]===false));}
+fields.forEach(([id,name])=>{const label=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.checked=prefs[id]!==false;input.onchange=()=>{prefs[id]=input.checked;try{localStorage.setItem(key,JSON.stringify(prefs));}catch(e){}apply();};label.append(input,document.createTextNode(name));root.append(label);});
+document.getElementById("quick-nav").addEventListener("click",e=>{const b=e.target.closest("[data-jump]");if(!b)return;const id=b.dataset.jump;if(prefs[id]===false){prefs[id]=true;try{localStorage.setItem(key,JSON.stringify(prefs));}catch(e){}apply();root.querySelectorAll("input").forEach((input,i)=>input.checked=prefs[fields[i][0]]!==false);document.getElementById(id).scrollIntoView({block:"start"});}});
+apply();
 })();
 </script>
 </body>
