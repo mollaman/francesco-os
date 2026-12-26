@@ -295,7 +295,7 @@ $("sheet").addEventListener("click",e=>{ if(e.target.id==="sheet") closeSheet();
 
 /* grafici */
 const charts = {};
-if (window.Chart){ Chart.defaults.color="#8a96af"; Chart.defaults.borderColor="rgba(37,48,75,.6)"; Chart.defaults.font.size=11; Chart.defaults.maintainAspectRatio=false; }
+if (window.Chart){ Chart.defaults.color="#aeb6c5"; Chart.defaults.borderColor="rgba(174,182,197,.16)"; Chart.defaults.font.size=12; Chart.defaults.font.family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"; Chart.defaults.elements.line.tension=.25; Chart.defaults.elements.point.radius=3; Chart.defaults.elements.point.hoverRadius=6; Chart.defaults.elements.bar.borderRadius=5; Chart.defaults.plugins.tooltip.padding=12; Chart.defaults.plugins.tooltip.displayColors=true; Chart.defaults.animation.duration=window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:250; Chart.defaults.maintainAspectRatio=false; }
 function drawChart(id,cfg){ if(!window.Chart) { const el=$(id); if(el) el.parentElement.innerHTML='<div class="mut">Grafico non disponibile offline.</div>'; return; }
   if(charts[id]) charts[id].destroy(); const el=$(id); if(!el) return; charts[id]=new Chart(el,cfg); }
 const refLine = (label,n,val,color) => ({label,data:Array(n).fill(val),borderColor:color,borderDash:[5,5],borderWidth:1.5,pointRadius:0,fill:false});
@@ -526,13 +526,16 @@ function computeInsights(rows, goals, items, done, body){
 let curDay=TODAY(), state={}, saveT=null;
 function blank(){ const s={}; ITEMS.forEach(i=>s[i.k]= i.t==="bool"?false:0); RATES.forEach(([k])=>s[k]=null); s.note=""; return s; }
 function setSaveSt(msg, isErr){ const el=$("savest"); el.textContent=msg; el.classList.toggle("e",!!isErr); el.classList.add("show"); clearTimeout(el._t); if(!isErr) el._t=setTimeout(()=>el.classList.remove("show"),1300); }
-function scheduleSave(){ clearTimeout(saveT); saveT=setTimeout(doSave,700); }
-async function flushSave(){ if(saveT){ clearTimeout(saveT); saveT=null; await doSave(); } }
-async function doSave(){
-  saveT=null; const day=curDay, row={user_id:UID, day, updated_at:new Date().toISOString()};
-  ALLK.forEach(k=>row[k]=state[k]); row.note=(state.note||"").trim()||null;
-  const { error } = await sb.from("daily_checkins").upsert(row,{onConflict:"user_id,day"});
-  if (error) setSaveSt("Non salvato: "+error.message,true); else { setSaveSt("Salvato ✓"); if(day===TODAY()) renderHero(); }
+let saveChain=Promise.resolve();
+function scheduleSave(){ clearTimeout(saveT);setSaveSt("Modifiche da salvare…",true);saveT=setTimeout(doSave,700); }
+async function flushSave(){ if(saveT){clearTimeout(saveT);saveT=null;await doSave();}else await saveChain; }
+function doSave(){
+  saveT=null;const day=curDay,row={user_id:UID,day,updated_at:new Date().toISOString()};
+  ALLK.forEach(k=>row[k]=state[k]);row.note=(state.note||"").trim()||null;
+  const job=async()=>{try{const {error}=await sb.from("daily_checkins").upsert(row,{onConflict:"user_id,day"});if(error)throw error;
+    if(!saveT)setSaveSt("Salvato ✓");if(day===TODAY()&&curDay===day&&!saveT)renderHero();
+  }catch(e){setSaveSt("Non salvato: "+(e.message||"errore di rete"),true);}};
+  saveChain=saveChain.then(job,job);return saveChain;
 }
 async function loadDay(){
   state=blank();
@@ -599,7 +602,7 @@ async function renderHero(){
   const byDay=Object.fromEntries(rows.map(r=>[r.day,r])), tr = curDay===TODAY() ? state : (byDay[TODAY()]||{});
   const k6=KEY6.filter(([,f])=>f(tr)).length;
   const wk=rows.filter(r=>r.day>=localISO(mon)), ws=wk.length?weekScore(wk,dayOfWeek()/7):null;
-  let streak=0; for(let i=0;i<120;i++){ const d=localISO(addDays(today,-i)); if(byDay[d]) streak++; else if(i>0) break; }
+  let streak=0; for(let i=0;i<61;i++){ const d=localISO(addDays(today,-i)); if(byDay[d]) streak++; else if(i>0) break; }
   const train=wk.filter(r=>r.gym||r.tennis||r.other_sport).length, imp=wk.reduce((a,r)=>a+N(r.impulsive),0);
   const missing=KEY6.filter(([,f])=>!f(tr)).map(([l])=>l);
   const hist=rows.filter(r=>r.day<TODAY()&&r.day>=localISO(addDays(today,-14)));
@@ -610,7 +613,7 @@ async function renderHero(){
   $("t-hero").innerHTML = `<div class="hero">${ring(k6/6,96,10,`<div><div style="font-size:24px;font-weight:800">${k6}/6</div><div class="mut small">oggi</div></div>`)}
     <div class="stats">
       <div class="stat"><div class="v" style="color:${colOf(ws)}">${pctS(ws)}</div><div class="l">settimana</div></div>
-      <div class="stat"><div class="v">${streak}${streak===1?" giorno":" giorni"}</div><div class="l">serie check-in</div></div>
+      <div class="stat"><div class="v">${streak}${streak===1?" giorno":" giorni"}</div><div class="l">serie check-in (max 61)</div></div>
       <div class="stat"><div class="v">${train}<span class="mut">/5</span></div><div class="l">allenamenti</div></div>
       <div class="stat"><div class="v" style="color:${imp?"var(--bad)":"var(--ok)"}">${imp}</div><div class="l">reazioni a caldo</div></div>
     </div></div>
