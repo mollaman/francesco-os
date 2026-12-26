@@ -586,8 +586,8 @@ function renderNext(){
   const pending=candidates.filter(c=>!c.done);
   const chosen=h>=18?pending.slice().sort((a,b)=>a.mins-b.mins)[0]:pending.slice().sort((a,b)=>(nextHistory[b.label]||0)-(nextHistory[a.label]||0))[0];
   el.innerHTML='<div class="ct"><h2>Prossima azione</h2><span class="pill">Dai tuoi check-in</span></div>'+
-    (chosen?'<div class="next-action"><div><b>'+esc(chosen.label)+'</b><p>'+esc(chosen.desc)+'</p></div><span class="pill">'+chosen.mins+' min</span></div><button type="button" class="btn sec" id="next-check">Apri check-in</button>':'<div class="mut">Le quattro azioni monitorate sono complete. Puoi dedicarti alle altre priorità.</div>');
-  const b=$("next-check");if(b)b.onclick=()=>{const f=document.querySelector('[data-focus-mode="check"]');if(f)f.click();$("t-day").scrollIntoView({block:"start"});};
+    (chosen?'<div class="next-action"><div><b>'+esc(chosen.label)+'</b><p>'+esc(chosen.desc)+'</p></div><span class="pill">'+chosen.mins+' min</span></div>':'<div class="mut">Le quattro azioni monitorate sono complete. Puoi dedicarti alle altre priorità.</div>');
+
 }
 
 function renderCheck(){
