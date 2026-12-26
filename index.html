@@ -178,6 +178,22 @@ input,textarea,select{min-height:46px}
 @media(max-width:370px){main{padding-inline:10px}.card{padding:12px}.hero{gap:8px}.stats{gap:6px}.dots{gap:3px}.dots button{width:30px;height:34px}.rate{flex-wrap:wrap}.tile .t{font-size:12px}}
 @media(min-width:900px){body{padding-left:210px;padding-bottom:24px}nav{top:0;bottom:0;right:auto;width:210px;border-top:0;border-right:1px solid var(--line);padding:32px 12px;align-items:flex-start}nav .in{flex-direction:column;padding:0;gap:8px}nav button{flex:none;flex-direction:row;justify-content:flex-start;padding:12px 16px;gap:12px;font-size:15px;width:100%}header{padding-top:36px}main{padding-bottom:32px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Daily workspace v10 */
+#daily-intro{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:2px 0 16px}
+#daily-intro h2{font-size:22px;letter-spacing:-.035em;margin:0}
+#daily-intro p{margin:3px 0 0;color:var(--mut);font-size:13px}
+#quick-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#quick-nav button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:5px;padding:12px;min-height:76px;overflow-wrap:anywhere}
+#quick-nav button span{font-size:11px;color:var(--mut);font-weight:400}
+#t-hero{background:linear-gradient(145deg,#222b39,var(--card));border-color:#3a495e}
+#t-hero:empty,#t-prio:empty,#t-routine:empty,#t-code:empty{min-height:84px;position:relative}
+#t-hero:empty:after,#t-prio:empty:after,#t-routine:empty:after,#t-code:empty:after{content:"Caricamento…";color:var(--mut);font-size:13px}
+#daily-focus{display:flex;gap:6px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
+#daily-focus button{flex:1;background:none;border:0;border-radius:10px;padding:10px 4px;font-size:13px;color:var(--mut);min-height:44px}
+#daily-focus button[aria-pressed=true]{background:var(--card2);color:var(--txt);font-weight:700}
+#v-today[data-focus=plan] #t-day,#v-today[data-focus=plan] #t-check,#v-today[data-focus=check] #t-prio,#v-today[data-focus=check] #t-code,#v-today[data-focus=check] #t-routine{display:none}
+#connection-status{font-size:12px;color:var(--warn);padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -202,7 +218,10 @@ input,textarea,select{min-height:46px}
   </section>
 
   <section id="v-today" class="hidden">
-    <div id="quick-nav" role="group" aria-label="Vai alla sezione"><button type="button" onclick="document.getElementById('t-prio').scrollIntoView({block:'start'})">Priorità</button><button type="button" onclick="document.getElementById('t-routine').scrollIntoView({block:'start'})">Routine</button><button type="button" onclick="document.getElementById('t-check').scrollIntoView({block:'start'})">Check-in</button></div>
+    <div id="daily-intro"><div><h2>Il tuo spazio quotidiano</h2><p>Una cosa alla volta, con intenzione.</p></div></div>
+<div id="connection-status" class="hidden" role="status">Connessione assente · verifica il salvataggio prima di uscire.</div>
+<div id="daily-focus" role="group" aria-label="Vista di oggi"><button type="button" aria-pressed="true" data-focus-mode="all">Tutto</button><button type="button" aria-pressed="false" data-focus-mode="plan">Piano</button><button type="button" aria-pressed="false" data-focus-mode="check">Check-in</button></div>
+<div id="quick-nav" role="group" aria-label="Vai alla sezione"><button type="button" data-jump="t-prio">Priorità<span>Il tuo piano</span></button><button type="button" data-jump="t-routine">Routine<span>Inizia ora</span></button><button type="button" data-jump="t-day">Check-in<span>Registra oggi</span></button></div>
     <div class="card" id="t-hero"></div>
     <div class="card" id="t-prio"></div>
     <div class="card" id="t-code"></div>
@@ -1193,6 +1212,19 @@ $("b-signup").onclick=async()=>{ $("login-err").textContent="";
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") flushSave(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 boot();
+</script>
+
+<script>
+(function(){
+const view=document.getElementById('v-today');
+function focus(mode){view.dataset.focus=mode;document.querySelectorAll('[data-focus-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.focusMode===mode)));}
+document.getElementById('daily-focus').addEventListener('click',e=>{const b=e.target.closest('[data-focus-mode]');if(b)focus(b.dataset.focusMode);});
+document.getElementById('quick-nav').addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(!b)return;focus(b.dataset.jump==='t-day'?'check':'plan');document.getElementById(b.dataset.jump).scrollIntoView({block:'start'});});
+function connection(){document.getElementById('connection-status').classList.toggle('hidden',navigator.onLine);}
+window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();
+const nav=document.getElementById('nav');function current(){nav.querySelectorAll('button').forEach(b=>{if(b.classList.contains('act'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
+new MutationObserver(current).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});current();
+})();
 </script>
 </body>
 </html>
