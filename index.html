@@ -199,7 +199,7 @@ input,textarea,select{min-height:46px}
 .next-action b{font-size:20px;letter-spacing:-.03em}
 .next-action p{margin:4px 0 8px;color:var(--mut);font-size:14px}
 #t-next .btn{margin-top:10px}
-.budget-box{margin:12px 0;padding:12px;background:var(--card2);border-radius:14px}.budget-box label{display:block;font-weight:600;margin-bottom:6px}.budget-box .mut{margin-top:6px}#dashboard-options{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}#dashboard-options summary{cursor:pointer;font-weight:600}#dashboard-toggles label{display:flex;align-items:center;gap:10px;min-height:44px}#dashboard-toggles input{width:20px;min-height:20px;accent-color:var(--acc)}#v-today .dash-off{display:none!important}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compare-grid .mtile{min-width:0}.chart{overflow:hidden}#app-version{text-align:center;font-size:9px;letter-spacing:.04em;color:var(--mut);opacity:.65;padding:20px 0 8px}#save-retry{margin-left:8px;font-size:12px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;padding:4px 8px}</style>
+.budget-box{margin:12px 0;padding:12px;background:var(--card2);border-radius:14px}.budget-box label{display:block;font-weight:600;margin-bottom:6px}.budget-box .mut{margin-top:6px}#dashboard-options{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}#dashboard-options summary{cursor:pointer;font-weight:600}#dashboard-toggles label{display:flex;align-items:center;gap:10px;min-height:44px}#dashboard-toggles input{width:20px;min-height:20px;accent-color:var(--acc)}#v-today .dash-off{display:none!important}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compare-grid .mtile{min-width:0}.chart{overflow:hidden}#app-version{text-align:center;font-size:9px;letter-spacing:.04em;color:var(--mut);opacity:.65;padding:20px 0 8px}#save-retry{margin-left:8px;font-size:12px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;padding:4px 8px}#quick-nav button{min-height:44px;align-items:center;justify-content:center;padding:8px}#dashboard-options{padding:7px 10px;font-size:12px;opacity:.8}#check-details{margin:12px 0}#check-details summary{padding:14px;background:var(--card);border-radius:12px;cursor:pointer;margin-bottom:10px}#quick-review textarea{min-height:90px}</style>
 </head>
 <body>
 
@@ -223,10 +223,10 @@ input,textarea,select{min-height:46px}
   </section>
 
   <section id="v-today" class="hidden">
-    <div id="daily-intro"><div><h2>Il tuo spazio quotidiano</h2><p>Una cosa alla volta, con intenzione.</p></div></div>
+    
 <div id="connection-status" class="hidden" role="status">Connessione assente · verifica il salvataggio prima di uscire.</div>
 <div id="daily-focus" role="group" aria-label="Vista di oggi"><button type="button" aria-pressed="true" data-focus-mode="all">Tutto</button><button type="button" aria-pressed="false" data-focus-mode="plan">Piano</button><button type="button" aria-pressed="false" data-focus-mode="check">Check-in</button></div>
-<div id="quick-nav" role="group" aria-label="Vai alla sezione"><button type="button" data-jump="t-prio">Priorità<span>Il tuo piano</span></button><button type="button" data-jump="t-routine">Routine<span>Inizia ora</span></button><button type="button" data-jump="t-day">Check-in<span>Registra oggi</span></button></div>
+<div id="quick-nav" role="group" aria-label="Vai alla sezione"><button type="button" data-jump="t-prio">Priorità</button><button type="button" data-jump="t-routine">Routine</button><button type="button" data-jump="t-day">Check-in</button></div>
     <details id="dashboard-options"><summary>Personalizza dashboard</summary><div id="dashboard-toggles"></div></details>
     <div class="card" id="t-hero"></div>
     <div class="card" id="t-next"></div>
@@ -240,7 +240,7 @@ input,textarea,select{min-height:46px}
   <section id="v-body" class="hidden"><div id="b-body"></div></section>
   <section id="v-goals" class="hidden"><div id="g-body"></div></section>
   <section id="v-trend" class="hidden"><div id="p-body"></div></section>
-<footer id="app-version" aria-label="Versione FrancescoOS">FrancescoOS · v15</footer>
+<footer id="app-version" aria-label="Versione FrancescoOS">FrancescoOS · v16</footer>
 </main>
 
 <div id="sheet" class="hidden"><div class="sh"><div class="grab"></div><div id="sh-body"></div></div></div>
@@ -590,16 +590,18 @@ function renderCheck(){
   $("t-day").innerHTML = `<div class="daynav"><button data-act="day" data-d="-1" aria-label="Giorno prima">‹</button>
     <div class="c"><b>Check-in · ${esc(dayLabel(curDay).replace(/^./,c=>c.toUpperCase()))}</b><div class="mut small">Tocca per segnare · si salva da solo</div></div>
     <button data-act="day" data-d="1" ${isToday?"disabled":""} aria-label="Giorno dopo">›</button></div>`;
-  $("t-check").innerHTML = CHECK.map(sec=>{
+  const detailOpen=$("check-details")?.open||false;
+  $("t-check").innerHTML = `<details id="check-details" ${detailOpen?"open":""}><summary>Abitudini e dettagli facoltativi</summary>`+CHECK.map(sec=>{
     const done=sec.items.filter(i=>sec.neg ? false : (i.t==="bool"?state[i.k]:N(state[i.k])>0)).length;
     const bad=sec.neg ? sec.items.reduce((a,i)=>a+(i.t==="bool"?(state[i.k]?1:0):N(state[i.k])),0) : 0;
     return `<div class="card"><div class="sec-h"><h2>${sec.sec}</h2>${sec.neg
       ? `<span class="pill ${bad?"bad":"ok"}">${bad?bad+" da migliorare":"tutto ok"}</span>`
       : `<span class="pill ${done?"ok":""}">${done}/${sec.items.length}</span>`}</div>
       <div class="grid3">${sec.items.map(tileHTML).join("")}</div></div>`; }).join("")
-   + `<div class="card"><div class="sec-h"><h2>Com'è andata</h2></div>
+   + `</details><div class="card" id="quick-review"><div class="sec-h"><h2>Com'è andata</h2></div>
       ${RATES.map(([k,l,s])=>`<div class="rate"><div class="rl">${l}${s?`<small>${s}</small>`:""}</div><div class="dots">${[1,2,3,4,5].map(n=>`<button class="${state[k]===n?"sel":""}" data-act="rate" data-k="${k}" data-n="${n}">${n}</button>`).join("")}</div></div>`).join("")}
-      <textarea id="note" rows="2" placeholder="Nota: cosa è andato bene, cosa correggo" style="margin-top:8px">${esc(state.note)}</textarea></div>`;
+      <textarea id="note" rows="2" placeholder="Racconta la giornata, anche con il microfono della tastiera" style="margin-top:8px">${esc(state.note)}</textarea></div>`;
+  $("t-check").prepend($("quick-review"));
   $("note").addEventListener("input",e=>{ state.note=e.target.value; scheduleSave(); });
 }
 async function renderHero(){
@@ -682,7 +684,7 @@ function catSheet(cat){
 /* ================= ROUTINE ================= */
 const LINKS = {"":"Nessuno","wake_730":"Sveglia 7:30","stretching_min:10":"Stretching 10′","meditation_min:10":"Meditazione 10′","priority_done":"One Big Thing",
   "reading_min:10":"Lettura 10′","journaling":"Journaling","spanish_min:20":"Spagnolo 20′","english_pron":"Pronuncia inglese","focus_90":"Focus 90′","healthy_food":"Mangiato bene","dressed_well":"Curato"};
-let rtSel="mattina", rItems=[], rDone=new Set(), rOpen=localStorage.getItem("fos_rOpen")==="1", rEdit=false, rCtx=null;
+let rtSel=new Date().getHours()>=17?"sera":"mattina", rItems=[], rDone=new Set(), rOpen=localStorage.getItem("fos_rOpen")==="1", rEdit=false, rCtx=null;
 async function loadRoutine(){
   const t=TODAY();
   try{ rItems=await fetchItems(); rDone=new Set((await fetchDone(t,t)).map(d=>d.item_id)); }
