@@ -194,6 +194,11 @@ input,textarea,select{min-height:46px}
 #daily-focus button[aria-pressed=true]{background:var(--card2);color:var(--txt);font-weight:700}
 #v-today[data-focus=plan] #t-day,#v-today[data-focus=plan] #t-check,#v-today[data-focus=check] #t-prio,#v-today[data-focus=check] #t-code,#v-today[data-focus=check] #t-routine{display:none}
 #connection-status{font-size:12px;color:var(--warn);padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+
+.next-action{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.next-action b{font-size:20px;letter-spacing:-.03em}
+.next-action p{margin:4px 0 8px;color:var(--mut);font-size:14px}
+#t-next .btn{margin-top:10px}
 </style>
 </head>
 <body>
@@ -223,6 +228,7 @@ input,textarea,select{min-height:46px}
 <div id="daily-focus" role="group" aria-label="Vista di oggi"><button type="button" aria-pressed="true" data-focus-mode="all">Tutto</button><button type="button" aria-pressed="false" data-focus-mode="plan">Piano</button><button type="button" aria-pressed="false" data-focus-mode="check">Check-in</button></div>
 <div id="quick-nav" role="group" aria-label="Vai alla sezione"><button type="button" data-jump="t-prio">Priorità<span>Il tuo piano</span></button><button type="button" data-jump="t-routine">Routine<span>Inizia ora</span></button><button type="button" data-jump="t-day">Check-in<span>Registra oggi</span></button></div>
     <div class="card" id="t-hero"></div>
+    <div class="card" id="t-next"></div>
     <div class="card" id="t-prio"></div>
     <div class="card" id="t-code"></div>
     <div class="card" id="t-routine"></div>
@@ -548,7 +554,27 @@ function tileHTML(it){
   return `<div class="tile ${on?"on":""} ${neg?"neg":""}" data-act="inc" data-k="${it.k}" data-d="${it.st}"><div class="e">${it.i}</div><div class="t">${it.l}</div>
     <div class="mini"><button data-act="inc" data-k="${it.k}" data-d="-${it.st}">−</button><span class="val">${fmtN(v)}</span><button data-act="inc" data-k="${it.k}" data-d="${it.st}">+</button></div></div>`;
 }
+
+function renderNext(){
+  const el=$("t-next"); if(!el)return;
+  if(curDay!==TODAY()){el.classList.add("hidden");return;}
+  el.classList.remove("hidden");
+  const h=new Date().getHours();
+  const candidates=[
+    {label:"One Big Thing",done:state.priority_done,mins:5,desc:"Definisci il prossimo passo concreto della tua priorità."},
+    {label:"Spagnolo",done:N(state.spanish_min)>=20,mins:Math.max(1,20-N(state.spanish_min)),desc:"Completa il tempo di pratica previsto."},
+    {label:"Stretching",done:N(state.stretching_min)>=10,mins:Math.max(1,10-N(state.stretching_min)),desc:"Dedica qualche minuto alla mobilità."},
+    {label:"Meditazione",done:N(state.meditation_min)>=10,mins:Math.max(1,10-N(state.meditation_min)),desc:"Completa la pratica quotidiana."}
+  ];
+  const pending=candidates.filter(c=>!c.done);
+  const chosen=h>=18?pending.slice().sort((a,b)=>a.mins-b.mins)[0]:pending[0];
+  el.innerHTML='<div class="ct"><h2>Prossima azione</h2><span class="pill">Dai tuoi check-in</span></div>'+
+    (chosen?'<div class="next-action"><div><b>'+esc(chosen.label)+'</b><p>'+esc(chosen.desc)+'</p></div><span class="pill">'+chosen.mins+' min</span></div><button type="button" class="btn sec" id="next-check">Apri check-in</button>':'<div class="mut">Le quattro azioni monitorate sono complete. Puoi dedicarti alle altre priorità.</div>');
+  const b=$("next-check");if(b)b.onclick=()=>{const f=document.querySelector('[data-focus-mode="check"]');if(f)f.click();$("t-day").scrollIntoView({block:"start"});};
+}
+
 function renderCheck(){
+  renderNext();
   const isToday=curDay===TODAY();
   $("t-day").innerHTML = `<div class="daynav"><button data-act="day" data-d="-1" aria-label="Giorno prima">‹</button>
     <div class="c"><b>Check-in · ${esc(dayLabel(curDay).replace(/^./,c=>c.toUpperCase()))}</b><div class="mut small">Tocca per segnare · si salva da solo</div></div>
@@ -648,6 +674,7 @@ async function loadRoutine(){
   renderRoutine();
 }
 function renderRoutine(){
+  renderNext();
   const its=rItems.filter(i=>i.routine===rtSel&&i.active), n=its.length, d=its.filter(i=>rDone.has(i.id)).length;
   const left=its.filter(i=>!rDone.has(i.id)).reduce((a,i)=>a+N(i.minutes),0), end=new Date(Date.now()+left*60000);
   const name = rtSel==="mattina" ? "Routine del mattino" : "Routine della sera";
