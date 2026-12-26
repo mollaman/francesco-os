@@ -199,7 +199,7 @@ input,textarea,select{min-height:46px}
 .next-action b{font-size:20px;letter-spacing:-.03em}
 .next-action p{margin:4px 0 8px;color:var(--mut);font-size:14px}
 #t-next .btn{margin-top:10px}
-.budget-box{margin:12px 0;padding:12px;background:var(--card2);border-radius:14px}.budget-box label{display:block;font-weight:600;margin-bottom:6px}.budget-box .mut{margin-top:6px}#dashboard-options{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}#dashboard-options summary{cursor:pointer;font-weight:600}#dashboard-toggles label{display:flex;align-items:center;gap:10px;min-height:44px}#dashboard-toggles input{width:20px;min-height:20px;accent-color:var(--acc)}#v-today .dash-off{display:none!important}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compare-grid .mtile{min-width:0}.chart{overflow:hidden}</style>
+.budget-box{margin:12px 0;padding:12px;background:var(--card2);border-radius:14px}.budget-box label{display:block;font-weight:600;margin-bottom:6px}.budget-box .mut{margin-top:6px}#dashboard-options{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}#dashboard-options summary{cursor:pointer;font-weight:600}#dashboard-toggles label{display:flex;align-items:center;gap:10px;min-height:44px}#dashboard-toggles input{width:20px;min-height:20px;accent-color:var(--acc)}#v-today .dash-off{display:none!important}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compare-grid .mtile{min-width:0}.chart{overflow:hidden}#app-version{text-align:center;font-size:9px;letter-spacing:.04em;color:var(--mut);opacity:.65;padding:20px 0 8px}#save-retry{margin-left:8px;font-size:12px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;padding:4px 8px}</style>
 </head>
 <body>
 
@@ -240,6 +240,7 @@ input,textarea,select{min-height:46px}
   <section id="v-body" class="hidden"><div id="b-body"></div></section>
   <section id="v-goals" class="hidden"><div id="g-body"></div></section>
   <section id="v-trend" class="hidden"><div id="p-body"></div></section>
+<footer id="app-version" aria-label="Versione FrancescoOS">FrancescoOS · v15</footer>
 </main>
 
 <div id="sheet" class="hidden"><div class="sh"><div class="grab"></div><div id="sh-body"></div></div></div>
@@ -526,15 +527,20 @@ function computeInsights(rows, goals, items, done, body){
 let curDay=TODAY(), state={}, saveT=null;
 function blank(){ const s={}; ITEMS.forEach(i=>s[i.k]= i.t==="bool"?false:0); RATES.forEach(([k])=>s[k]=null); s.note=""; return s; }
 function setSaveSt(msg, isErr){ const el=$("savest"); el.textContent=msg; el.classList.toggle("e",!!isErr); el.classList.add("show"); clearTimeout(el._t); if(!isErr) el._t=setTimeout(()=>el.classList.remove("show"),1300); }
-let saveChain=Promise.resolve();
+let saveChain=Promise.resolve(), failedRows=new Map();
+function retryFailed(){for(const row of [...failedRows.values()])queueRow(row);}
+window.addEventListener("online",retryFailed);
 function scheduleSave(){ clearTimeout(saveT);setSaveSt("Modifiche da salvare…",true);saveT=setTimeout(doSave,700); }
 async function flushSave(){ if(saveT){clearTimeout(saveT);saveT=null;await doSave();}else await saveChain; }
 function doSave(){
   saveT=null;const day=curDay,row={user_id:UID,day,updated_at:new Date().toISOString()};
   ALLK.forEach(k=>row[k]=state[k]);row.note=(state.note||"").trim()||null;
-  const job=async()=>{try{const {error}=await sb.from("daily_checkins").upsert(row,{onConflict:"user_id,day"});if(error)throw error;
-    if(!saveT)setSaveSt("Salvato ✓");if(day===TODAY()&&curDay===day&&!saveT)renderHero();
-  }catch(e){setSaveSt("Non salvato: "+(e.message||"errore di rete"),true);}};
+  return queueRow(row);
+}
+function queueRow(row){const day=row.day,key=row.user_id+":"+day;failedRows.set(key,row);
+  const job=async()=>{try{if(failedRows.get(key)!==row)return;const {error}=await sb.from("daily_checkins").upsert(row,{onConflict:"user_id,day"});if(error)throw error;if(failedRows.get(key)===row)failedRows.delete(key);
+    if(!saveT&&!failedRows.size)setSaveSt("Salvato ✓");if(day===TODAY()&&curDay===day&&!saveT)renderHero();
+  }catch(e){setSaveSt("Non salvato: "+(e.message||"errore di rete"),true);const b=document.createElement("button");b.id="save-retry";b.textContent="Riprova";b.onclick=retryFailed;$("savest").append(b);}};
   saveChain=saveChain.then(job,job);return saveChain;
 }
 async function loadDay(){
@@ -747,7 +753,7 @@ function principiSheet(){
 }
 /* modalità guidata */
 let gq=[], gi=0, gTimer=null, gLeft=0;
-function startGuide(){ const all=rItems.filter(i=>i.routine===rtSel&&i.active&&!rDone.has(i.id)); gq=routinePlan(all,routineBudget); if(!gq.length){toast("Nessuna attività compatibile: aumenta il tempo.");return;} guideLimited=gq.length<all.length;guideSkipped=0;gi=0; $("guide").classList.remove("hidden"); renderGuide(); }
+function startGuide(){ const all=rItems.filter(i=>i.routine===rtSel&&i.active&&!rDone.has(i.id)); gq=routinePlan(all,routineBudget); if(!gq.length){setSaveSt("Nessuna attività compatibile: aumenta il tempo.",true);return;} guideLimited=gq.length<all.length;guideSkipped=0;gi=0; $("guide").classList.remove("hidden"); renderGuide(); }
 function renderGuide(){
   clearInterval(gTimer);
   if (gi>=gq.length){ $("guide").innerHTML=`<div class="gx"><div class="ge">🏁</div><div class="gt">${guideLimited||guideSkipped?"Sessione terminata":"Routine completata"}</div><div class="mut">${guideLimited||guideSkipped?"Le attività non svolte restano da fare.":"Una cosa alla volta. Ottimo."}</div></div><button class="btn" id="g-close">Chiudi</button>`;
