@@ -240,7 +240,7 @@ input,textarea,select{min-height:46px}
   <section id="v-body" class="hidden"><div id="b-body"></div></section>
   <section id="v-goals" class="hidden"><div id="g-body"></div></section>
   <section id="v-trend" class="hidden"><div id="p-body"></div></section>
-<footer id="app-version" aria-label="Versione FrancescoOS">FrancescoOS · v16</footer>
+<footer id="app-version" aria-label="Versione FrancescoOS">FrancescoOS · v17</footer>
 </main>
 
 <div id="sheet" class="hidden"><div class="sh"><div class="grab"></div><div id="sh-body"></div></div></div>
@@ -323,7 +323,7 @@ const CHECK = [
    {k:"impulsive",l:"Reazioni a caldo",i:"🔥",t:"num",st:1},{k:"irony_defense",l:"Ironia di difesa",i:"🤡",t:"num",st:1},{k:"alcohol_drinks",l:"Drink",i:"🍷",t:"num",st:1},
    {k:"chased",l:"Ho inseguito",i:"📱",t:"bool"},{k:"self_insult",l:"Auto-insulti",i:"🗯️",t:"bool"} ]}
 ];
-const RATES = [["presence","Calma e presenza","Lento, pause, ascolto l'80%"],["rule_applied","Regola di oggi","Quanto l'hai applicata"],["energy","Energia",""],["day_quality","Voto alla giornata",""]];
+const RATES = [["presence","Calma e presenza","Lento, pause, ascolto l'80%"],["rule_applied","Principi personali","Quanto li hai messi in pratica"],["energy","Energia",""],["day_quality","Voto alla giornata",""]];
 const ITEMS = CHECK.flatMap(s=>s.items.map(i=>({...i,neg:!!s.neg})));
 const ALLK = ITEMS.map(i=>i.k).concat(RATES.map(r=>r[0]),["note"]);
 const KEY6 = [["Sveglia",r=>r.wake_730],["Sport",r=>r.gym||r.tennis||r.other_sport],["Stretching",r=>N(r.stretching_min)>=10],
@@ -658,22 +658,18 @@ const ruleOfDay = (d=new Date()) => { const r=ofCat("codice"); return r.length ?
 const ruleOfWeek = ruleOfDay;
 const questionOfWeek = (d=new Date()) => { const q=ofCat("domande"); return q.length ? q[weekIdx(d)%q.length] : null; };
 function renderCode(){
-  const r=ruleOfWeek(), m=ofCat("momenti").length;
-  if (!r && !m){ $("t-code").classList.add("hidden"); return; }
-  $("t-code").classList.remove("hidden"); $("t-code").classList.add("rule");
-  const v=state.rule_applied;
-  $("t-code").innerHTML = r ? `<div class="ct" style="margin-bottom:4px"><span class="pill">Regola di oggi · ${ofCat("codice").indexOf(r)+1}/${ofCat("codice").length}</span>
-      ${v?`<span class="pill ${v>=4?"ok":v>=3?"warn":"bad"}">oggi ${v}/5</span>`:""}</div>
-    <div class="rt">${esc(r.emoji||"")} ${esc(r.title)}</div><div class="rb">${esc(r.context||"")}</div>
-    <div class="qbtns"><button class="btn sm" data-act="cat" data-cat="momenti">⚡ Prima di…</button><button class="btn sm sec" data-act="cat" data-cat="codice">Tutto il codice</button></div>${(()=>{ const t=ruleOfDay(addDays(new Date(),1)); return t?`<div class="mut small" style="margin-top:10px">Domani: ${esc(t.emoji||"")} ${esc(t.title)}</div>`:""; })()}`
-  : `<div class="qbtns" style="margin:0"><button class="btn sm" data-act="cat" data-cat="momenti">⚡ Prima di…</button></div>`;
+ const list=ofCat("momenti"), rules=ofCat("codice"), el=$("t-code");
+ if(!list.length&&!rules.length){el.classList.add("hidden");return;}
+ el.classList.remove("hidden");el.classList.add("rule");
+ const pool=list.length?list:rules, r=pool[Math.floor(dayIdx()/14)%pool.length];
+ el.innerHTML=`<div class="ct"><h2>Development</h2><span class="pill">Focus · 14 giorni</span></div><div class="rt">${esc(r.title)}</div><div class="rb">${esc(r.context||"")}</div><div class="mut small" style="margin-top:12px">Da interiorizzare nella vita quotidiana, senza obbligo di aprire l'app. Se emerge qualcosa di significativo, raccontalo nella riflessione serale.</div><div class="qbtns"><button class="btn sm sec" data-act="cat" data-cat="momenti">Percorso di crescita</button><button class="btn sm sec" data-act="cat" data-cat="codice">Principi personali</button></div>`;
 }
-const CAT = {codice:["📜 Il codice","Una regola al giorno: in un mese le vedi tutte. Tocca per aprire."], momenti:["⚡ Prima di… / Quando…","Aprilo nel momento in cui serve: 30 secondi di lettura."], domande:["🪞 Domande","Una a settimana, nella review."]};
+const CAT = {codice:["Principi personali","Riferimenti da rileggere quando vuoi."], momenti:["Development","Competenze da interiorizzare nel tempo, non attività da spuntare."], domande:["🪞 Domande","Una a settimana, nella review."]};
 let catSel="momenti";
 function catSheet(cat){
   if (cat) catSel=cat; const its=ofCat(catSel), cur=ruleOfWeek();
   openSheet(`<h2>${CAT[catSel][0]}</h2><div class="mut" style="margin-bottom:8px">${CAT[catSel][1]}</div>
-    <div class="seg">${["momenti","codice","domande"].map(c=>`<button class="${catSel===c?"sel":""}" data-act="cat" data-cat="${c}">${{momenti:"⚡ Momenti",codice:"📜 Codice",domande:"🪞 Domande"}[c]}</button>`).join("")}</div>
+    <div class="seg">${["momenti","codice","domande"].map(c=>`<button class="${catSel===c?"sel":""}" data-act="cat" data-cat="${c}">${{momenti:"Development",codice:"Principi",domande:"🪞 Domande"}[c]}</button>`).join("")}</div>
     ${its.map(i=>{ const t=catSel==="domande"?i.context:i.title;
       return `<div class="ri-row" data-act="popen" data-id="${i.id}"><span class="e">${esc(i.emoji||"•")}</span><div class="tt">${esc(t)}${cur&&cur.id===i.id?`<small style="color:var(--acc)">oggi</small>`:""}</div>
       ${pEdit?`<button class="ed" data-act="redit" data-id="${i.id}">✎</button>`:(catSel!=="domande"?`<span class="mut">${pOpen===i.id?"▴":"▾"}</span>`:"")}</div>
@@ -706,7 +702,7 @@ function renderRoutine(){
   $("t-routine").innerHTML = `<div class="rhead">${ring(n?d/n:0,62,7,`<b style="font-size:15px">${d}/${n}</b>`, n&&d===n?"var(--ok)":"var(--warn)")}
       <div class="tx"><b>${name}</b><div class="mut">${sub}</div></div>
       ${n&&d<n?`<button class="btn sm" data-act="guide">▶ Avvia</button>`:""}</div>
-    <div class="seg"><button class="${rtSel==="mattina"?"sel":""}" data-act="rt" data-rt="mattina">☀︎ Mattina</button><button class="${rtSel==="sera"?"sel":""}" data-act="rt" data-rt="sera">☾ Sera</button><button data-act="cat" data-cat="momenti">⚡ Prima di…</button></div>
+    <div class="seg"><button class="${rtSel==="mattina"?"sel":""}" data-act="rt" data-rt="mattina">☀︎ Mattina</button><button class="${rtSel==="sera"?"sel":""}" data-act="rt" data-rt="sera">☾ Sera</button></div>
     ${n&&d<n?`<div class="budget-box"><label for="routine-budget">Quanto tempo hai?</label><select id="routine-budget"><option value="0" ${!routineBudget?"selected":""}>Routine completa</option>${[5,10,15,20,30].map(m=>`<option value="${m}" ${routineBudget===m?"selected":""}>${m} minuti</option>`).join("")}</select><div class="mut small">${routineBudget?routinePlan(its,routineBudget).length+" attività compatibili · le altre restano da fare":"Segui tutte le attività rimanenti."}</div></div>`:""}
     ${rOpen ? its.map(i=>{ const on=rDone.has(i.id);
         return `<div class="ri-row ${on?"done":""}"><button class="chk ${on?"on":""}" data-act="rcheck" data-id="${i.id}">${on?"✓":""}</button><span class="e">${esc(i.emoji||"•")}</span>
@@ -1298,7 +1294,7 @@ new MutationObserver(current).observe(nav,{subtree:true,attributes:true,attribut
 
 <script>
 (function(){
-const fields=[["t-hero","Riepilogo"],["t-next","Prossima azione"],["t-prio","Priorità"],["t-code","Codice personale"],["t-routine","Routine"]];
+const fields=[["t-hero","Riepilogo"],["t-next","Prossima azione"],["t-prio","Priorità"],["t-code","Development"],["t-routine","Routine"]];
 const key="fos-dashboard-v1";let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||"{}")||{};}catch(e){}
 const root=document.getElementById("dashboard-toggles");
 function apply(){fields.forEach(([id])=>document.getElementById(id).classList.toggle("dash-off",prefs[id]===false));}
