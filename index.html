@@ -199,7 +199,7 @@ input,textarea,select{min-height:46px}
 .next-action b{font-size:20px;letter-spacing:-.03em}
 .next-action p{margin:4px 0 8px;color:var(--mut);font-size:14px}
 #t-next .btn{margin-top:10px}
-</style>
+.budget-box{margin:12px 0;padding:12px;background:var(--card2);border-radius:14px}.budget-box label{display:block;font-weight:600;margin-bottom:6px}.budget-box .mut{margin-top:6px}</style>
 </head>
 <body>
 
@@ -673,6 +673,12 @@ async function loadRoutine(){
   catch(e){ $("t-routine").innerHTML=`<div class="err">${esc(e.message)}</div>`; return; }
   renderRoutine();
 }
+let routineBudget=0, guideLimited=false, guideSkipped=0;
+function routinePlan(items,budget){
+  const pending=items.filter(i=>!rDone.has(i.id));
+  if(!budget)return pending;
+  let left=budget;return pending.filter(i=>{const m=Math.max(0,N(i.minutes));if(m>left)return false;left-=m;return true;});
+}
 function renderRoutine(){
   renderNext();
   const its=rItems.filter(i=>i.routine===rtSel&&i.active), n=its.length, d=its.filter(i=>rDone.has(i.id)).length;
@@ -683,12 +689,14 @@ function renderRoutine(){
       <div class="tx"><b>${name}</b><div class="mut">${sub}</div></div>
       ${n&&d<n?`<button class="btn sm" data-act="guide">▶ Avvia</button>`:""}</div>
     <div class="seg"><button class="${rtSel==="mattina"?"sel":""}" data-act="rt" data-rt="mattina">☀︎ Mattina</button><button class="${rtSel==="sera"?"sel":""}" data-act="rt" data-rt="sera">☾ Sera</button><button data-act="cat" data-cat="momenti">⚡ Prima di…</button></div>
+    ${n&&d<n?`<div class="budget-box"><label for="routine-budget">Quanto tempo hai?</label><select id="routine-budget"><option value="0" ${!routineBudget?"selected":""}>Routine completa</option>${[5,10,15,20,30].map(m=>`<option value="${m}" ${routineBudget===m?"selected":""}>${m} minuti</option>`).join("")}</select><div class="mut small">${routineBudget?routinePlan(its,routineBudget).length+" attività compatibili · le altre restano da fare":"Segui tutte le attività rimanenti."}</div></div>`:""}
     ${rOpen ? its.map(i=>{ const on=rDone.has(i.id);
         return `<div class="ri-row ${on?"done":""}"><button class="chk ${on?"on":""}" data-act="rcheck" data-id="${i.id}">${on?"✓":""}</button><span class="e">${esc(i.emoji||"•")}</span>
           <div class="tt" data-act="rctx" data-id="${i.id}">${esc(i.title)}<small>${i.minutes} min${i.link?" · ↻ check-in":""}${i.context&&rCtx!==i.id?" · dettagli":""}</small></div>
           ${rEdit?`<button class="ed" data-act="redit" data-id="${i.id}">✎</button>`:""}</div>${rCtx===i.id&&i.context?`<div class="ctx">${esc(i.context)}</div>`:""}`; }).join("")
         + `<div style="display:flex;justify-content:space-between;margin-top:8px"><button class="link" data-act="redmode">${rEdit?"Fine modifica":"Modifica"}</button>${rEdit?`<button class="link" data-act="radd" data-rt="${rtSel}">＋ Aggiungi voce</button>`:""}</div>` : ""}
     <button class="link" data-act="rlist" style="display:block;margin:8px auto 0">${rOpen?"Nascondi lista ▴":`Mostra lista (${n}) ▾`}</button>`;
+  const budget=$("routine-budget");if(budget)budget.onchange=()=>{routineBudget=Number(budget.value);renderRoutine();};
 }
 async function applyLink(link){
   if (!link) return; const [k,v]=link.split(":");
@@ -729,10 +737,10 @@ function principiSheet(){
 }
 /* modalità guidata */
 let gq=[], gi=0, gTimer=null, gLeft=0;
-function startGuide(){ gq=rItems.filter(i=>i.routine===rtSel&&i.active&&!rDone.has(i.id)); gi=0; $("guide").classList.remove("hidden"); renderGuide(); }
+function startGuide(){ const all=rItems.filter(i=>i.routine===rtSel&&i.active&&!rDone.has(i.id)); gq=routinePlan(all,routineBudget); if(!gq.length){toast("Nessuna attività compatibile: aumenta il tempo.");return;} guideLimited=gq.length<all.length;guideSkipped=0;gi=0; $("guide").classList.remove("hidden"); renderGuide(); }
 function renderGuide(){
   clearInterval(gTimer);
-  if (gi>=gq.length){ $("guide").innerHTML=`<div class="gx"><div class="ge">🏁</div><div class="gt">Routine completata</div><div class="mut">Una cosa alla volta. Ottimo.</div></div><button class="btn" id="g-close">Chiudi</button>`;
+  if (gi>=gq.length){ $("guide").innerHTML=`<div class="gx"><div class="ge">🏁</div><div class="gt">${guideLimited||guideSkipped?"Sessione terminata":"Routine completata"}</div><div class="mut">${guideLimited||guideSkipped?"Le attività non svolte restano da fare.":"Una cosa alla volta. Ottimo."}</div></div><button class="btn" id="g-close">Chiudi</button>`;
     $("g-close").onclick=()=>{ $("guide").classList.add("hidden"); renderRoutine(); }; return; }
   const it=gq[gi]; gLeft=N(it.minutes)*60; const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
   $("guide").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><span class="mut">${gi+1} di ${gq.length}</span><button class="icon-btn" id="g-x" style="width:auto;padding:0 14px">Esci</button></div>
@@ -743,7 +751,7 @@ function renderGuide(){
   if (gLeft>60) gTimer=setInterval(()=>{ gLeft=Math.max(0,gLeft-1); const t=$("g-t"); if(t){ t.textContent=fmt(gLeft); if(!gLeft){ t.style.color="var(--ok)"; navigator.vibrate&&navigator.vibrate(300); clearInterval(gTimer);} } },1000);
   $("g-x").onclick=()=>{ clearInterval(gTimer); $("guide").classList.add("hidden"); renderRoutine(); };
   $("g-ok").onclick=async()=>{ await toggleItem(it.id,true); gi++; renderGuide(); };
-  $("g-skip").onclick=()=>{ gi++; renderGuide(); };
+  $("g-skip").onclick=()=>{ guideSkipped++;gi++; renderGuide(); };
 }
 
 /* ================= CORPO ================= */
