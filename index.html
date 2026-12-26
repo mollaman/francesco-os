@@ -143,6 +143,41 @@ nav button.act{color:var(--acc)}
 #guide .gx{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow:auto}
 #guide .ge{font-size:66px} #guide .gt{font-size:24px;font-weight:800;margin:14px 0}
 #guide .timer{font-size:52px;font-weight:800;color:var(--warn);font-variant-numeric:tabular-nums}
+
+/* FrancescoOS — responsive interface refresh */
+:root{--bg:#101114;--card:#191b20;--card2:#23262d;--line:#343842;--txt:#f5f6fa;--mut:#aeb6c5;--acc:#8fc7ff;--acc2:#a5b4fc;--r:20px;color-scheme:dark}
+body{line-height:1.55}
+header{max-width:760px;padding:24px 20px 14px;gap:12px}
+header h1{font-size:clamp(28px,6vw,36px);line-height:1.15;letter-spacing:-.045em}
+header .sub{margin-top:5px;text-transform:capitalize}
+main{max-width:760px;padding:4px 16px}
+.card{padding:18px;margin-bottom:14px;box-shadow:0 3px 14px #0002}
+.ct h2,.sec-h h2{font-size:17px;letter-spacing:-.02em}
+.ct,.sec-h,.hero,.rate,.li,.ri-row{min-width:0}
+.stat,.mtile,.tile,.tx,.rl{min-width:0;overflow-wrap:anywhere}
+.stat .v,.mtile .v{font-variant-numeric:tabular-nums}
+.btn{background:var(--acc);color:#101820;min-height:48px}
+.btn.sec{background:var(--card2);color:var(--txt)}
+.icon-btn,.daynav button{min-width:44px;min-height:44px}
+.link,.ed{min-height:44px;padding:8px}
+.tile{min-height:96px;padding:12px 6px}
+.tile .t{font-size:13px}
+.mini button{width:34px;height:34px}
+.dots button{width:38px;height:38px}
+nav{background:#101114ed}
+nav .in{max-width:760px;gap:4px;padding:6px 12px}
+nav button{min-height:58px;border-radius:14px;font-size:12px;line-height:1.2}
+nav button.act{background:#8fc7ff19;color:var(--acc)}
+nav button svg{width:23px;height:23px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+input,textarea,select{min-height:46px}
+#sheet .sh{max-width:760px;overscroll-behavior:contain}
+#quick-nav{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 14px}
+#quick-nav button{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;min-height:44px;font-size:13px;font-weight:600}
+#v-today [id^="t-"]{scroll-margin-top:16px}
+@media(max-width:370px){main{padding-inline:10px}.card{padding:12px}.hero{gap:8px}.stats{gap:6px}.dots{gap:3px}.dots button{width:30px;height:34px}.rate{flex-wrap:wrap}.tile .t{font-size:12px}}
+@media(min-width:900px){body{padding-left:210px;padding-bottom:24px}nav{top:0;bottom:0;right:auto;width:210px;border-top:0;border-right:1px solid var(--line);padding:32px 12px;align-items:flex-start}nav .in{flex-direction:column;padding:0;gap:8px}nav button{flex:none;flex-direction:row;justify-content:flex-start;padding:12px 16px;gap:12px;font-size:15px;width:100%}header{padding-top:36px}main{padding-bottom:32px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -167,6 +202,7 @@ nav button.act{color:var(--acc)}
   </section>
 
   <section id="v-today" class="hidden">
+    <div id="quick-nav" role="group" aria-label="Vai alla sezione"><button type="button" onclick="document.getElementById('t-prio').scrollIntoView({block:'start'})">Priorità</button><button type="button" onclick="document.getElementById('t-routine').scrollIntoView({block:'start'})">Routine</button><button type="button" onclick="document.getElementById('t-check').scrollIntoView({block:'start'})">Check-in</button></div>
     <div class="card" id="t-hero"></div>
     <div class="card" id="t-prio"></div>
     <div class="card" id="t-code"></div>
@@ -185,7 +221,7 @@ nav button.act{color:var(--acc)}
 <div class="savest" id="savest"></div>
 <div class="toast" id="toast"></div>
 
-<nav id="nav" class="hidden"><div class="in">
+<nav id="nav" class="hidden" aria-label="Navigazione principale"><div class="in">
   <button data-act="tab" data-v="today" class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Oggi</button>
   <button data-act="tab" data-v="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>Corpo</button>
   <button data-act="tab" data-v="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Obiettivi</button>
