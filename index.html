@@ -199,7 +199,7 @@ input,textarea,select{min-height:46px}
 .next-action b{font-size:20px;letter-spacing:-.03em}
 .next-action p{margin:4px 0 8px;color:var(--mut);font-size:14px}
 #t-next .btn{margin-top:10px}
-.budget-box{margin:12px 0;padding:12px;background:var(--card2);border-radius:14px}.budget-box label{display:block;font-weight:600;margin-bottom:6px}.budget-box .mut{margin-top:6px}#dashboard-options{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}#dashboard-options summary{cursor:pointer;font-weight:600}#dashboard-toggles label{display:flex;align-items:center;gap:10px;min-height:44px}#dashboard-toggles input{width:20px;min-height:20px;accent-color:var(--acc)}#v-today .dash-off{display:none!important}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compare-grid .mtile{min-width:0}.chart{overflow:hidden}#app-version{text-align:center;font-size:9px;letter-spacing:.04em;color:var(--mut);opacity:.65;padding:20px 0 8px}#save-retry{margin-left:8px;font-size:12px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;padding:4px 8px}#quick-nav button{min-height:44px;align-items:center;justify-content:center;padding:8px}#dashboard-options{padding:7px 10px;font-size:12px;opacity:.8}#check-details{margin:12px 0}#check-details summary{padding:14px;background:var(--card);border-radius:12px;cursor:pointer;margin-bottom:10px}#quick-review textarea{min-height:90px}</style>
+.budget-box{margin:12px 0;padding:12px;background:var(--card2);border-radius:14px}.budget-box label{display:block;font-weight:600;margin-bottom:6px}.budget-box .mut{margin-top:6px}#dashboard-options{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}#dashboard-options summary{cursor:pointer;font-weight:600}#dashboard-toggles label{display:flex;align-items:center;gap:10px;min-height:44px}#dashboard-toggles input{width:20px;min-height:20px;accent-color:var(--acc)}#v-today .dash-off{display:none!important}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compare-grid .mtile{min-width:0}.chart{overflow:hidden}#app-version{text-align:center;font-size:9px;letter-spacing:.04em;color:var(--mut);opacity:.65;padding:20px 0 8px}#save-retry{margin-left:8px;font-size:12px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;padding:4px 8px}#quick-nav button{min-height:44px;align-items:center;justify-content:center;padding:8px}#dashboard-options{padding:7px 10px;font-size:12px;opacity:.8}#check-details{margin:12px 0}#check-details summary{padding:14px;background:var(--card);border-radius:12px;cursor:pointer;margin-bottom:10px}#quick-review textarea{min-height:90px}.routine-task{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:48px;text-align:left;background:none;border:0;color:var(--txt);padding:6px 0}.routine-task .tt{flex:1}.routine-mark{font-size:20px;color:var(--mut)}.routine-task[aria-pressed=true] .routine-mark{color:var(--ok)}.routine-info{background:none;border:0;color:var(--mut);padding:8px;min-height:44px}.routine-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}</style>
 </head>
 <body>
 
@@ -240,7 +240,7 @@ input,textarea,select{min-height:46px}
   <section id="v-body" class="hidden"><div id="b-body"></div></section>
   <section id="v-goals" class="hidden"><div id="g-body"></div></section>
   <section id="v-trend" class="hidden"><div id="p-body"></div></section>
-<footer id="app-version" aria-label="Versione FrancescoOS">FrancescoOS · v17</footer>
+<footer id="app-version" aria-label="Versione FrancescoOS">FrancescoOS · v18</footer>
 </main>
 
 <div id="sheet" class="hidden"><div class="sh"><div class="grab"></div><div id="sh-body"></div></div></div>
@@ -694,23 +694,13 @@ function routinePlan(items,budget){
   let left=budget;return pending.filter(i=>{const m=Math.max(0,N(i.minutes));if(m>left)return false;left-=m;return true;});
 }
 function renderRoutine(){
-  renderNext();
-  const its=rItems.filter(i=>i.routine===rtSel&&i.active), n=its.length, d=its.filter(i=>rDone.has(i.id)).length;
-  const left=its.filter(i=>!rDone.has(i.id)).reduce((a,i)=>a+N(i.minutes),0), end=new Date(Date.now()+left*60000);
-  const name = rtSel==="mattina" ? "Routine del mattino" : "Routine della sera";
-  const sub = !n ? "Nessuna voce" : d===n ? "Completata ✓" : `${left} min · finisci alle ${end.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}`;
-  $("t-routine").innerHTML = `<div class="rhead">${ring(n?d/n:0,62,7,`<b style="font-size:15px">${d}/${n}</b>`, n&&d===n?"var(--ok)":"var(--warn)")}
-      <div class="tx"><b>${name}</b><div class="mut">${sub}</div></div>
-      ${n&&d<n?`<button class="btn sm" data-act="guide">▶ Avvia</button>`:""}</div>
-    <div class="seg"><button class="${rtSel==="mattina"?"sel":""}" data-act="rt" data-rt="mattina">☀︎ Mattina</button><button class="${rtSel==="sera"?"sel":""}" data-act="rt" data-rt="sera">☾ Sera</button></div>
-    ${n&&d<n?`<div class="budget-box"><label for="routine-budget">Quanto tempo hai?</label><select id="routine-budget"><option value="0" ${!routineBudget?"selected":""}>Routine completa</option>${[5,10,15,20,30].map(m=>`<option value="${m}" ${routineBudget===m?"selected":""}>${m} minuti</option>`).join("")}</select><div class="mut small">${routineBudget?routinePlan(its,routineBudget).length+" attività compatibili · le altre restano da fare":"Segui tutte le attività rimanenti."}</div></div>`:""}
-    ${rOpen ? its.map(i=>{ const on=rDone.has(i.id);
-        return `<div class="ri-row ${on?"done":""}"><button class="chk ${on?"on":""}" data-act="rcheck" data-id="${i.id}">${on?"✓":""}</button><span class="e">${esc(i.emoji||"•")}</span>
-          <div class="tt" data-act="rctx" data-id="${i.id}">${esc(i.title)}<small>${i.minutes} min${i.link?" · ↻ check-in":""}${i.context&&rCtx!==i.id?" · dettagli":""}</small></div>
-          ${rEdit?`<button class="ed" data-act="redit" data-id="${i.id}">✎</button>`:""}</div>${rCtx===i.id&&i.context?`<div class="ctx">${esc(i.context)}</div>`:""}`; }).join("")
-        + `<div style="display:flex;justify-content:space-between;margin-top:8px"><button class="link" data-act="redmode">${rEdit?"Fine modifica":"Modifica"}</button>${rEdit?`<button class="link" data-act="radd" data-rt="${rtSel}">＋ Aggiungi voce</button>`:""}</div>` : ""}
-    <button class="link" data-act="rlist" style="display:block;margin:8px auto 0">${rOpen?"Nascondi lista ▴":`Mostra lista (${n}) ▾`}</button>`;
-  const budget=$("routine-budget");if(budget)budget.onchange=()=>{routineBudget=Number(budget.value);renderRoutine();};
+ renderNext();
+ const its=rItems.filter(i=>i.routine===rtSel&&i.active),n=its.length,d=its.filter(i=>rDone.has(i.id)).length;
+ const left=its.filter(i=>!rDone.has(i.id)).reduce((a,i)=>a+N(i.minutes),0);
+ $("t-routine").innerHTML=`<div class="ct"><h2>Routine</h2><span class="mut small">${d}/${n} · ${left} min rimasti</span></div>
+ <div class="seg"><button class="${rtSel==="mattina"?"sel":""}" data-act="rt" data-rt="mattina">Mattina</button><button class="${rtSel==="sera"?"sel":""}" data-act="rt" data-rt="sera">Sera</button></div>
+ ${its.map(i=>{const on=rDone.has(i.id);return `<div class="ri-row ${on?"done":""}"><button class="routine-task" data-act="rcheck" data-id="${i.id}" aria-pressed="${on}"><span class="e">${esc(i.emoji||"•")}</span><span class="tt">${esc(i.title)}<small>${i.minutes} min</small></span><span class="routine-mark">${on?"✓":"○"}</span></button>${rEdit?`<button class="ed" data-act="redit" data-id="${i.id}">✎</button>`:""}${i.context?`<button class="routine-info" data-act="rctx" data-id="${i.id}" aria-label="Dettagli">ⓘ</button>`:""}</div>${rCtx===i.id&&i.context?`<div class="ctx">${esc(i.context)}</div>`:""}`;}).join("")||'<p class="mut">Nessuna attività.</p>'}
+ <div class="routine-actions">${n&&d<n?`<button class="btn sm" data-act="guide">Avvia routine</button>`:""}<button class="link" data-act="redmode">${rEdit?"Fine modifica":"Modifica"}</button>${rEdit?`<button class="link" data-act="radd" data-rt="${rtSel}">＋ Aggiungi</button>`:""}</div>`;
 }
 async function applyLink(link){
   if (!link) return; const [k,v]=link.split(":");
@@ -730,7 +720,7 @@ function itemSheet(it, routine){
   openSheet(`<h2>${it.id?"Modifica voce":"Nuova voce"}</h2>
     <label class="f">Titolo</label><input id="i-title" value="${esc(it.title)}">
     <div class="grid2"><div><label class="f">Emoji</label><input id="i-emoji" value="${esc(it.emoji)}"></div><div><label class="f">Minuti</label><input id="i-min" type="text" inputmode="numeric" value="${it.minutes}"></div></div>
-    <div class="grid2"><div><label class="f">Routine</label><select id="i-rt">${opt({mattina:"Mattina",sera:"Sera",codice:"Codice",momenti:"Prima di…",domande:"Domande"},it.routine)}</select></div><div><label class="f">Ordine</label><input id="i-sort" type="text" inputmode="numeric" value="${it.sort}"></div></div>
+    <div class="grid2"><div><label class="f">Routine</label><select id="i-rt">${opt({mattina:"Mattina",sera:"Sera",codice:"Codice",momenti:"Development",domande:"Domande"},it.routine)}</select></div><div><label class="f">Ordine</label><input id="i-sort" type="text" inputmode="numeric" value="${it.sort}"></div></div>
     <label class="f">Quando la spunti, segna nel check-in</label><select id="i-link">${opt(LINKS,it.link)}</select>
     <label class="f">Dettagli / istruzioni</label><textarea id="i-ctx" rows="6">${esc(it.context)}</textarea>
     <button class="btn" id="i-save">Salva</button>${it.id?`<button class="btn del" id="i-del">Elimina</button>`:""}`);
@@ -751,7 +741,7 @@ function principiSheet(){
 }
 /* modalità guidata */
 let gq=[], gi=0, gTimer=null, gLeft=0;
-function startGuide(){ const all=rItems.filter(i=>i.routine===rtSel&&i.active&&!rDone.has(i.id)); gq=routinePlan(all,routineBudget); if(!gq.length){setSaveSt("Nessuna attività compatibile: aumenta il tempo.",true);return;} guideLimited=gq.length<all.length;guideSkipped=0;gi=0; $("guide").classList.remove("hidden"); renderGuide(); }
+function startGuide(){ const all=rItems.filter(i=>i.routine===rtSel&&i.active&&!rDone.has(i.id)); gq=all; if(!gq.length){setSaveSt("Nessuna attività rimanente.",true);return;} guideLimited=gq.length<all.length;guideSkipped=0;gi=0; $("guide").classList.remove("hidden"); renderGuide(); }
 function renderGuide(){
   clearInterval(gTimer);
   if (gi>=gq.length){ $("guide").innerHTML=`<div class="gx"><div class="ge">🏁</div><div class="gt">${guideLimited||guideSkipped?"Sessione terminata":"Routine completata"}</div><div class="mut">${guideLimited||guideSkipped?"Le attività non svolte restano da fare.":"Una cosa alla volta. Ottimo."}</div></div><button class="btn" id="g-close">Chiudi</button>`;
